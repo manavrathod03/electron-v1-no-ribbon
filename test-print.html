@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Print Test - Debug</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f0f0f0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .status {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Electron Print Debug Test</h1>
+        
+        <div id="status" class="status info">
+            Checking Electron environment...
+        </div>
+        
+        <button onclick="testElectronPrint()">Test Print Function</button>
+        <button onclick="checkEnvironment()">Check Environment</button>
+        <button onclick="showDebugInfo()">Show Debug Info</button>
+        
+        <div id="results"></div>
+    </div>
+
+    <script>
+        function updateStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+
+        function addResult(message, type = 'info') {
+            const resultsDiv = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = `status ${type}`;
+            div.textContent = message;
+            resultsDiv.appendChild(div);
+        }
+
+        function checkEnvironment() {
+            addResult('=== Environment Check ===', 'info');
+            
+            // Check if we're in Electron
+            addResult(`window.electronAPI exists: ${typeof window.electronAPI !== 'undefined'}`, 
+                     typeof window.electronAPI !== 'undefined' ? 'success' : 'error');
+            
+            addResult(`window.electronPrint exists: ${typeof window.electronPrint !== 'undefined'}`, 
+                     typeof window.electronPrint !== 'undefined' ? 'success' : 'error');
+            
+            addResult(`navigator.userAgent: ${navigator.userAgent}`, 'info');
+            
+            // Check for Electron-specific properties
+            addResult(`window.process exists: ${typeof window.process !== 'undefined'}`, 'info');
+            addResult(`window.require exists: ${typeof window.require !== 'undefined'}`, 'info');
+            
+            // Check if we're in an iframe
+            addResult(`In iframe: ${window !== window.top}`, 'info');
+            
+            // Check parent window access
+            try {
+                addResult(`Parent window accessible: ${window.parent !== window}`, 'info');
+            } catch (e) {
+                addResult(`Parent window access error: ${e.message}`, 'error');
+            }
+        }
+
+        function showDebugInfo() {
+            addResult('=== Debug Info ===', 'info');
+            
+            // Show all window properties that might be related to Electron
+            const electronProps = [];
+            for (let prop in window) {
+                if (prop.toLowerCase().includes('electron') || 
+                    prop.toLowerCase().includes('ipc') ||
+                    prop.toLowerCase().includes('node')) {
+                    electronProps.push(prop);
+                }
+            }
+            
+            if (electronProps.length > 0) {
+                addResult(`Electron-related properties: ${electronProps.join(', ')}`, 'success');
+            } else {
+                addResult('No Electron-related properties found', 'error');
+            }
+            
+            // Check for preload script
+            addResult(`Scripts loaded: ${document.scripts.length}`, 'info');
+            for (let i = 0; i < document.scripts.length; i++) {
+                addResult(`Script ${i}: ${document.scripts[i].src || 'inline'}`, 'info');
+            }
+        }
+
+        async function testElectronPrint() {
+            addResult('=== Testing Print Function ===', 'info');
+            
+            if (typeof window.electronPrint === 'undefined') {
+                addResult('ERROR: window.electronPrint is not available', 'error');
+                addResult('This means the preload script is not working properly', 'error');
+                return;
+            }
+            
+            addResult('SUCCESS: window.electronPrint is available', 'success');
+            
+            try {
+                const testHTML = `
+                    <html>
+                        <head>
+                            <title>Test Print</title>
+                            <style>
+                                body { font-family: Arial, sans-serif; margin: 20px; }
+                                h1 { color: #007bff; }
+                            </style>
+                        </head>
+                        <body>
+                            <h1>Test Print Document</h1>
+                            <p>This is a test print from Electron app.</p>
+                            <p>Time: ${new Date().toLocaleString()}</p>
+                        </body>
+                    </html>
+                `;
+                
+                addResult('Calling print function...', 'info');
+                const result = await window.electronPrint.print(testHTML, 'Test Document');
+                
+                if (result.success) {
+                    addResult('SUCCESS: Print job sent successfully!', 'success');
+                } else {
+                    addResult(`ERROR: Print failed - ${result.error}`, 'error');
+                }
+                
+            } catch (error) {
+                addResult(`ERROR: Exception during print - ${error.message}`, 'error');
+                console.error('Print test error:', error);
+            }
+        }
+
+        // Auto-check environment on load
+        window.addEventListener('DOMContentLoaded', function() {
+            setTimeout(() => {
+                checkEnvironment();
+                updateStatus('Environment check complete. Click buttons to test functionality.', 'info');
+            }, 1000);
+        });
+
+        // Also check immediately
+        setTimeout(() => {
+            if (typeof window.electronPrint !== 'undefined') {
+                updateStatus('Electron print functions are available!', 'success');
+            } else {
+                updateStatus('Electron print functions NOT available. Check console for errors.', 'error');
+            }
+        }, 500);
+    </script>
+</body>
+</html>

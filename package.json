@@ -1,0 +1,48 @@
+{
+  "name": "emmar-pos",
+  "version": "1.0.0",
+  "description": "Electron app for Emmar POS",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "electron-builder",
+    "build:win": "npm run build && electron-builder --win",
+    "dist": "electron-builder --publish=never"
+  },
+  "keywords": [
+    "electron",
+    "pos",
+    "emmar"
+  ],
+  "author": "Emmar",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.6.4"
+  },
+  "build": {
+    "appId": "com.emmar.pos",
+    "productName": "Emmar POS",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "assets/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "assets/icon.icns"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "assets/icon.png"
+    }
+  }
+}

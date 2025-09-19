@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        button { padding: 10px 20px; margin: 10px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <h1>Simple Electron Test</h1>
+    <div id="status" class="status">Checking...</div>
+    <button onclick="testPrint()">Test Print</button>
+    <button onclick="checkElectron()">Check Electron</button>
+    <button onclick="waitAndCheck()">Wait & Check Again</button>
+    
+    <script>
+        function updateStatus(message, type = 'success') {
+            document.getElementById('status').innerHTML = message;
+            document.getElementById('status').className = `status ${type}`;
+        }
+        
+        function checkElectron() {
+            let message = '<h3>Electron Check Results:</h3>';
+            
+            // Check electronAPI
+            if (typeof window.electronAPI !== 'undefined') {
+                message += '<p>✅ window.electronAPI is available</p>';
+            } else {
+                message += '<p>❌ window.electronAPI is NOT available</p>';
+            }
+            
+            // Check electronPrint
+            if (typeof window.electronPrint !== 'undefined') {
+                message += '<p>✅ window.electronPrint is available</p>';
+            } else {
+                message += '<p>❌ window.electronPrint is NOT available</p>';
+            }
+            
+            // Check user agent
+            message += `<p>User Agent: ${navigator.userAgent}</p>`;
+            
+            updateStatus(message, 'success');
+        }
+        
+        async function testPrint() {
+            if (typeof window.electronPrint === 'undefined') {
+                updateStatus('❌ electronPrint is not available!', 'error');
+                return;
+            }
+            
+            try {
+                const html = `
+                    <html>
+                        <head><title>Test Print</title></head>
+                        <body>
+                            <h1>Test Print Document</h1>
+                            <p>This is a test print from Electron.</p>
+                            <p>Time: ${new Date().toLocaleString()}</p>
+                        </body>
+                    </html>
+                `;
+                
+                updateStatus('🖨️ Sending print job...', 'success');
+                const result = await window.electronPrint.print(html, 'Test Document');
+                
+                if (result.success) {
+                    updateStatus('✅ Print job sent successfully!', 'success');
+                } else {
+                    updateStatus(`❌ Print failed: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                updateStatus(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+        
+        function waitAndCheck() {
+            updateStatus('⏳ Waiting 3 seconds and checking again...', 'success');
+            setTimeout(() => {
+                checkElectron();
+            }, 3000);
+        }
+        
+        // Listen for custom events from the main process
+        window.addEventListener('electronPrintReady', () => {
+            console.log('electronPrintReady event received!');
+            updateStatus('✅ Electron print functions are now available!', 'success');
+            checkElectron();
+        });
+        
+        window.addEventListener('electronPrintError', (event) => {
+            console.log('electronPrintError event received:', event.detail);
+            updateStatus(`❌ Error loading print functions: ${event.detail}`, 'error');
+        });
+        
+        // Auto-check on load
+        window.addEventListener('DOMContentLoaded', () => {
+            // Check multiple times to catch the injected functions
+            setTimeout(() => {
+                checkElectron();
+            }, 500);
+            
+            setTimeout(() => {
+                checkElectron();
+            }, 2000);
+            
+            setTimeout(() => {
+                checkElectron();
+            }, 5000);
+        });
+    </script>
+</body>
+</html>
